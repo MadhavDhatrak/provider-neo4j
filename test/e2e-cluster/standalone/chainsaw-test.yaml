@@ -60,3 +60,29 @@ spec:
         - assert:
             timeout: 5m
             file: 30-assert.yaml
+
+    - name: delete-and-recreate
+      try:
+        - delete:
+            ref:
+              apiVersion: core.openeverest.io/v1alpha1
+              kind: Instance
+              name: graph
+        - wait:
+            apiVersion: neo4j.com/v1
+            kind: Neo4j
+            name: graph
+            timeout: 5m
+            for:
+              deletion: {}
+        - script:
+            content: |
+              kubectl -n $NAMESPACE delete pvc -l app.kubernetes.io/instance=graph --ignore-not-found
+        - apply:
+            file: 10-create-instance.yaml
+        - assert:
+            timeout: 10m
+            file: 10-assert.yaml
+        - script:
+            content: |
+              ../cypher.sh graph "CREATE (:E2E {v: 2})"
