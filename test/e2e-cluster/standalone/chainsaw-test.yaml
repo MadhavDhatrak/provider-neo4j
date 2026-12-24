@@ -87,6 +87,26 @@ spec:
             content: |
               ../cypher.sh graph "CREATE (:E2E {v: 2})"
 
+    - name: update-resources-config-plugins
+      try:
+        - patch:
+            file: 35-update-config.yaml
+        - assert:
+            timeout: 10m
+            file: 35-assert.yaml
+        - script:
+            timeout: 3m
+            content: |
+              set -eu
+              i=0
+              until apoc=$(../cypher.sh graph "RETURN apoc.version()" 2>/dev/null | tail -n 1) && test -n "$apoc"; do
+                i=$((i + 1))
+                test "$i" -lt 24 || { echo "FAIL: apoc.version() failed" >&2; exit 1; }
+                sleep 5
+              done
+              count=$(../cypher.sh graph "MATCH (n:E2E) RETURN count(n) AS c" | tail -n 1)
+              test "$count" = 1
+
     - name: expand-storage
       try:
         - script:

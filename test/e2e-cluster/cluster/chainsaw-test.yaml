@@ -173,6 +173,26 @@ spec:
                 sleep 5
               done
 
+    - name: update-pools-resources-config-plugins
+      try:
+        - patch:
+            file: 50-update-pools.yaml
+        - assert:
+            timeout: 15m
+            file: 50-assert.yaml
+        - script:
+            timeout: 3m
+            content: |
+              set -eu
+              i=0
+              until apoc=$(../cypher.sh graph "RETURN apoc.version()" 2>/dev/null | tail -n 1) && test -n "$apoc"; do
+                i=$((i + 1))
+                test "$i" -lt 24 || { echo "FAIL: apoc.version() failed" >&2; exit 1; }
+                sleep 5
+              done
+              count=$(../cypher.sh graph "MATCH (n:E2E) RETURN count(n) AS c" | tail -n 1)
+              test "$count" = 1
+
     - name: primaries-cannot-shrink-to-one
       try:
         - script:
